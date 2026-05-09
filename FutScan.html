@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07090e">
+<title>FUT/SCAN</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#07090e;--s:#0e1118;--c:#121620;--b:#1a2035;--g:#00d48a;--y:#f5a623;--r:#e8455a;--bl:#4fa3f7;--p:#a78bfa;--t:#dde4f0;--m:#6b7898}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+.page{display:none}.page.active{display:block}
+#scannerPage{padding:14px 14px 40px;max-width:520px;margin:0 auto}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--b);padding-bottom:13px;margin-bottom:16px}
+.logo{font-size:20px;font-weight:800;color:var(--g);letter-spacing:-1px}
+.badge{font-size:10px;padding:3px 10px;border-radius:20px;background:rgba(0,212,138,.1);border:1px solid rgba(0,212,138,.3);color:var(--g)}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;padding:11px 0;text-align:center;font-size:12px;font-weight:500;border-radius:9px;border:1px solid var(--b);background:var(--s);color:var(--m);cursor:pointer}
+.tab.on{background:var(--g);color:#000;border-color:var(--g);font-weight:700}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ctrl{background:var(--s);border:1px solid var(--b);border-radius:10px;padding:11px 13px}
+.ctrl.full{grid-column:span 2}
+.clabel{font-size:10px;color:var(--m);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+.ctrl select{background:transparent;border:none;color:var(--t);font-size:13px;width:100%;outline:none}
+.ctrl select option{background:#1a1e2e}
+.scan-row{display:flex;gap:8px;margin-bottom:12px}
+.sbtn{flex:1;padding:14px;background:var(--g);color:#000;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}
+.sbtn:disabled{background:#1a2035;color:#404860;cursor:not-allowed}
+.stopbtn{padding:14px 18px;background:rgba(232,69,90,.1);color:var(--r);border:1px solid rgba(232,69,90,.3);border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;display:none}
+.prog-wrap{margin-bottom:12px;display:none}
+.prog-bg{background:var(--s);border-radius:4px;height:4px;overflow:hidden;margin-bottom:6px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--g),var(--bl));border-radius:4px;transition:width .3s}
+.prog-row{display:flex;justify-content:space-between;font-size:11px;color:var(--m)}
+.stats-row{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:8px;text-align:center}
+.stat b{display:block;font-size:16px;font-weight:700}.stat small{font-size:9px;color:var(--m);text-transform:uppercase}
+.sort-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sort-bar>span{font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:.7px}
+.sort-btns{display:flex;gap:5px}
+.srtbtn{background:none;border:1px solid var(--b);color:var(--m);font-size:10px;padding:3px 9px;border-radius:5px;cursor:pointer}
+.srtbtn.on{border-color:var(--g);color:var(--g)}
+.card{background:var(--c);border:1px solid var(--b);border-radius:13px;padding:14px;margin-bottom:8px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.card:active{border-color:var(--g)}
+.card-accent{position:absolute;top:0;left:0;width:3px;height:100%}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.coin-name{font-weight:700;font-size:16px}
+.coin-name em{color:var(--m);font-size:10px;font-weight:400;font-style:normal}
+.coin-sub{font-size:10px;color:var(--m);margin-top:3px;line-height:1.6}
+.score-wrap{text-align:right}
+.score-num{font-size:22px;font-weight:700}
+.score-lbl{font-size:9px;color:var(--m);text-transform:uppercase;letter-spacing:.5px}
+.cscore{display:flex;align-items:center;gap:8px;background:var(--s);border-radius:8px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--b)}
+.cscore-num{font-size:15px;font-weight:800}
+.cscore-bar{flex:1;height:5px;background:var(--b);border-radius:3px;overflow:hidden}
+.cscore-fill{height:100%;border-radius:3px}
+.pbar{height:8px;background:var(--b);border-radius:4px;position:relative;margin-bottom:5px}
+.pbar-box{position:absolute;inset:0;background:rgba(0,212,138,.08);border-radius:4px}
+.pbar-cur{position:absolute;width:3px;height:160%;top:-30%;background:var(--y);transform:translateX(-50%)}
+.pbar-r{position:absolute;width:2px;height:220%;top:-60%;background:var(--r);opacity:.8;transform:translateX(-50%)}
+.pbar-s{position:absolute;width:2px;height:220%;top:-60%;background:var(--g);opacity:.8;transform:translateX(-50%)}
+.plabels{display:flex;justify-content:space-between;font-size:10px;color:var(--m);margin-bottom:10px}
+.plabels .cur{color:var(--y)}
+.lev-sec{margin-bottom:9px}
+.lev-title{font-size:10px;color:var(--m);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:flex;align-items:center;gap:4px;font-size:10px;background:var(--s);border:1px solid var(--b);border-radius:6px;padding:3px 8px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.mbox{background:var(--s);border-radius:7px;padding:6px 4px;text-align:center}
+.mval{font-size:11px;font-weight:700}.mlbl{font-size:9px;color:var(--m);text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tag{font-size:9px;padding:2px 7px;border-radius:4px;font-weight:700}
+.cond-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.cond-box{background:var(--s);border-radius:7px;padding:6px 4px;text-align:center;border:1px solid var(--b)}
+.cond-box.pass{border-color:rgba(0,212,138,.3);background:rgba(0,212,138,.06)}
+.cond-box.fail{border-color:rgba(232,69,90,.18)}
+.cond-icon{font-size:11px}.cond-lbl{font-size:8px;color:var(--m);margin-top:2px;line-height:1.3}
+.igrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
+.ibox{background:var(--s);border-radius:8px;padding:8px 5px;text-align:center}
+.ival{font-size:14px;font-weight:700}.ilbl{font-size:9px;color:var(--m);margin-top:3px}
+.disc{background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:9px;padding:10px 13px;font-size:11px;color:var(--p);margin-bottom:14px;line-height:1.7}
+.err{color:var(--r);font-size:12px;background:rgba(232,69,90,.07);border:1px solid rgba(232,69,90,.2);border-radius:8px;padding:10px 14px;margin-bottom:12px;line-height:1.6}
+.empty{text-align:center;padding:40px 20px;color:var(--m);line-height:2}
+.empty .ico{font-size:40px;margin-bottom:12px}
+.tap-hint{font-size:10px;color:var(--m);text-align:center;margin-bottom:4px;opacity:.7}
+#chartPage{display:flex;flex-direction:column;height:100vh}
+.chart-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--b);flex-shrink:0;background:var(--bg)}
+.back-btn{background:var(--s);border:1px solid var(--b);color:var(--t);font-size:13px;font-weight:700;padding:7px 14px;border-radius:8px;cursor:pointer}
+.chart-coin{font-weight:700;font-size:15px}
+.chart-coin em{color:var(--m);font-size:10px;font-weight:400;font-style:normal}
+.chart-price{margin-left:auto;font-size:14px;font-weight:700;font-family:monospace}
+.chart-wrap{height:42vh;min-height:200px;position:relative;flex-shrink:0}
+#tvChart{width:100%;height:100%}
+.chart-legend{position:absolute;top:6px;left:6px;z-index:10;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
+.leg-item{display:flex;align-items:center;gap:3px;font-size:9px;background:rgba(7,9,14,.85);border-radius:4px;padding:2px 5px}
+.leg-dot{width:10px;height:2px;border-radius:1px}
+.chart-bottom{flex:1;overflow-y:auto;padding:12px 14px 30px;background:var(--bg)}
+.sec-title{font-size:10px;color:var(--m);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px;margin-top:12px}
+.sec-title:first-child{margin-top:0}
+.chart-cond-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px}
+.cc-box{background:var(--s);border-radius:7px;padding:6px 4px;text-align:center;border:1px solid var(--b)}
+.cc-box.pass{border-color:rgba(0,212,138,.35);background:rgba(0,212,138,.07)}
+.cc-icon{font-size:11px}.cc-lbl{font-size:8px;color:var(--m);margin-top:1px}
+.cc-val{font-size:9px;font-weight:700;margin-top:1px}
+.lv-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.lv-item{font-size:10px;background:var(--s);border-radius:6px;padding:3px 8px;border:1px solid var(--b)}
+.tpsl-wrap{border-radius:10px;overflow:hidden;border:1px solid var(--b);margin-bottom:8px}
+.tpsl-head{display:grid;grid-template-columns:90px 1fr 1fr 1fr;background:var(--s);padding:7px 10px;gap:4px}
+.tpsl-head span{font-size:9px;color:var(--m);text-transform:uppercase;text-align:center}
+.tpsl-head span:first-child{text-align:left}
+.tpsl-row{display:grid;grid-template-columns:90px 1fr 1fr 1fr;padding:9px 10px;gap:4px;border-top:1px solid var(--b);align-items:start}
+.tpsl-row:nth-child(even){background:rgba(255,255,255,.015)}
+.tpsl-type{font-size:10px;font-weight:700}
+.tpsl-note{font-size:8px;color:var(--m);margin-top:2px;line-height:1.4}
+.tpsl-val{font-size:10px;font-family:monospace;font-weight:700;text-align:center}
+.tpsl-sub{font-size:8px;margin-top:2px;text-align:center;opacity:.8}
+.tpsl-footer{font-size:9px;color:var(--r);padding:8px 10px;border-top:1px solid var(--b);background:rgba(232,69,90,.05);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="page active" id="scannerPage">
+  <div class="hdr"><div class="logo">FUT/SCAN</div><div class="badge">BYBIT LIVE</div></div>
+  <div class="tabs">
+    <div class="tab on" id="tab0">📦 박스권</div>
+    <div class="tab" id="tab1">☁️ 일목+20MA</div>
+  </div>
+  <div id="boxCtrl">
+    <div class="ctrls">
+      <div class="ctrl"><div class="clabel">기간</div>
+        <select id="interval"><option value="1h">1시간봉</option><option value="4h" selected>4시간봉</option><option value="1d">일봉</option></select>
+      </div>
+      <div class="ctrl"><div class="clabel">박스 폭</div>
+        <select id="boxWidth"><option value="5">5% 이내</option><option value="10" selected>10% 이내</option><option value="15">15% 이내</option></select>
+      </div>
+      <div class="ctrl full"><div class="clabel">최소 24H 거래량</div>
+        <select id="minVol">
+          <option value="1000000">1M+ USDT</option><option value="5000000" selected>5M+ USDT</option>
+          <option value="10000000">10M+ USDT</option><option value="50000000">50M+ USDT</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div id="ichiCtrl" style="display:none">
+    <div class="disc">☁️ <b>일목균형표 3조건</b> + 추가 지표<br>① 20MA 상승 ② 구름대 위 ③ 후행스팬 위</div>
+    <div class="ctrls">
+      <div class="ctrl"><div class="clabel">기간</div>
+        <select id="iInterval"><option value="4h" selected>4시간봉</option><option value="1d">일봉</option></select>
+      </div>
+      <div class="ctrl"><div class="clabel">최소 거래량</div>
+        <select id="iMinVol">
+          <option value="1000000">1M+</option><option value="5000000" selected>5M+</option>
+          <option value="10000000">10M+</option><option value="50000000">50M+</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="scan-row">
+    <button class="sbtn" id="scanBtn">🔍 스캔 시작</button>
+    <button class="stopbtn" id="stopBtn">■ 중단</button>
+  </div>
+  <div class="prog-wrap" id="progWrap">
+    <div class="prog-bg"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-row"><span id="progTxt">불러오는 중...</span><span id="progPct" style="color:var(--g)">0%</span></div>
+  </div>
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat"><b id="stScanned">-</b><small>분석</small></div>
+    <div class="stat"><b id="stFound">-</b><small>발견</small></div>
+    <div class="stat"><b id="stTime">-</b><small>소요시간</small></div>
+  </div>
+  <div class="sort-bar" id="sortBar" style="display:none">
+    <span>결과 <span id="resultCount">0</span>개</span>
+    <div class="sort-btns" id="sortBtns"></div>
+  </div>
+  <div class="tap-hint" id="tapHint" style="display:none">카드 탭 → 차트 + 매매전략(진입/익절/손절) 📈</div>
+  <div id="results">
+    <div class="empty"><div class="ico">📊</div>설정 후 스캔 시작<br><span style="font-size:11px">8개 조건 중 4개 이상 충족만 표시</span></div>
+  </div>
+</div>
+
+<div class="page" id="chartPage">
+  <div class="chart-hdr">
+    <button class="back-btn" id="backBtn">← 뒤로</button>
+    <div>
+      <div class="chart-coin" id="chartCoin">—<em>/USDT</em></div>
+      <div style="font-size:10px;color:var(--m)" id="chartIv">—</div>
+    </div>
+    <div class="chart-price" id="chartPrice">—</div>
+  </div>
+  <div class="chart-wrap"><div id="tvChart"></div><div class="chart-legend" id="chartLegend"></div></div>
+  <div class="chart-bottom">
+    <div class="sec-title">조건 분석</div>
+    <div class="chart-cond-grid" id="chartConds"></div>
+    <div class="sec-title">주요 레벨</div>
+    <div class="lv-chips" id="chartLevels"></div>
+    <div class="sec-title" id="tpslTitle">📐 매매 전략</div>
+    <div id="tpslContent"></div>
+  </div>
+</div>
+
+<script>
+const BY='https://api.bybit.com';
+let mode=0,stopped=false,allResults=[],currentSort='cond',chartInst=null;
+
+async function bFetch(url){
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  if(j.retCode!==0)throw new Error(j.retMsg);
+  return j.result;
+}
+function ivCode(iv){return{'1h':'60','4h':'240','1d':'D'}[iv]||'240';}
+function ivLabel(iv){return{'1h':'1시간봉','4h':'4시간봉','1d':'일봉'}[iv]||iv;}
+async function getTickers(minVol){
+  const d=await bFetch(BY+'/v5/market/tickers?category=linear');
+  return d.list.filter(x=>x.symbol.endsWith('USDT')&&!x.symbol.includes('-')&&parseFloat(x.turnover24h)>=minVol)
+    .sort((a,b)=>parseFloat(b.turnover24h)-parseFloat(a.turnover24h)).slice(0,150)
+    .map(x=>({symbol:x.symbol,vol:parseFloat(x.turnover24h)}));
+}
+async function getKlines(symbol,interval,limit){
+  const d=await bFetch(BY+'/v5/market/kline?category=linear&symbol='+symbol+'&interval='+ivCode(interval)+'&limit='+limit);
+  return d.list.slice().reverse().map(k=>({time:Math.floor(+k[0]/1000),o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+}
+
+function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,v)=>s+v,0)/n);}
+function ema(a,n){
+  const k=2/(n+1),o=[];
+  a.forEach((v,i)=>{
+    if(i<n-1){o.push(null);return;}
+    if(i===n-1){o.push(a.slice(0,n).reduce((s,v)=>s+v,0)/n);return;}
+    o.push(v*k+o[o.length-1]*(1-k));
+  });return o;
+}
+function calcRSI(c,p=14){
+  if(c.length<p+1)return null;
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=c[i]-c[i-1];d>=0?g+=d:l-=d;}
+  let ag=g/p,al=l/p;
+  for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;}
+  return al===0?100:100-100/(1+ag/al);
+}
+function calcMACD(c){
+  const e12=ema(c,12),e26=ema(c,26);
+  const ml=e12.map((v,i)=>v!=null&&e26[i]!=null?v-e26[i]:null);
+  const valid=ml.filter(v=>v!=null);
+  if(valid.length<9)return{hist:null,bull:false};
+  const sig=ema(valid,9);
+  const lm=ml[ml.length-1],ls=sig[sig.length-1];
+  return{hist:lm!=null&&ls!=null?lm-ls:null,bull:lm!=null&&ls!=null&&lm>ls};
+}
+function calcBB(c,n=20){
+  const ma=sma(c,n);const i=c.length-1;if(!ma[i])return null;
+  const sl=c.slice(i-n+1,i+1);
+  const std=Math.sqrt(sl.reduce((s,v)=>s+(v-ma[i])**2,0)/n);
+  return{upper:ma[i]+2*std,mid:ma[i],lower:ma[i]-2*std,bw:std*4/ma[i]*100};
+}
+function calcVWAP(candles){
+  let cv=0,cvol=0;
+  return candles.map(c=>{const tp=(c.h+c.l+c.c)/3;cv+=tp*c.v;cvol+=c.v;return cvol>0?cv/cvol:null;});
+}
+function calcADX(candles,p=14){
+  if(candles.length<p+2)return null;
+  const dp=[],dm=[],tr=[];
+  for(let i=1;i<candles.length;i++){
+    const dH=candles[i].h-candles[i-1].h,dL=candles[i-1].l-candles[i].l;
+    dp.push(dH>dL&&dH>0?dH:0);dm.push(dL>dH&&dL>0?dL:0);
+    tr.push(Math.max(candles[i].h-candles[i].l,Math.abs(candles[i].h-candles[i-1].c),Math.abs(candles[i].l-candles[i-1].c)));
+  }
+  let sTR=tr.slice(0,p).reduce((a,b)=>a+b,0),sDp=dp.slice(0,p).reduce((a,b)=>a+b,0),sDm=dm.slice(0,p).reduce((a,b)=>a+b,0);
+  const DIs=[];
+  for(let i=p;i<tr.length;i++){
+    sTR=sTR-sTR/p+tr[i];sDp=sDp-sDp/p+dp[i];sDm=sDm-sDm/p+dm[i];
+    const DIp=sTR>0?sDp/sTR*100:0,DIm=sTR>0?sDm/sTR*100:0;
+    DIs.push({DIp,DIm,DX:DIp+DIm>0?Math.abs(DIp-DIm)/(DIp+DIm)*100:0});
+  }
+  if(!DIs.length)return null;
+  const last=DIs[DIs.length-1];
+  return{DIp:last.DIp,DIm:last.DIm,ADX:DIs.slice(-p).reduce((s,d)=>s+d.DX,0)/Math.min(p,DIs.length)};
+}
+function liqZones(candles){
+  const zones=[];
+  for(let i=3;i<candles.length-1;i++){
+    const c=candles[i],avgV=candles.slice(Math.max(0,i-10),i).reduce((s,x)=>s+x.v,0)/10;
+    const body=Math.abs(c.o-c.c),wU=c.h-Math.max(c.o,c.c),wD=Math.min(c.o,c.c)-c.l;
+    if(c.v>avgV*2&&wU>body*1.5)zones.push({price:c.h,type:'liq_long',str:c.v/avgV});
+    if(c.v>avgV*2&&wD>body*1.5)zones.push({price:c.l,type:'liq_short',str:c.v/avgV});
+  }
+  return zones.sort((a,b)=>b.str-a.str).slice(0,3);
+}
+function swingHighs(candles,above){
+  const h=[];
+  for(let i=2;i<candles.length-2;i++){
+    if(candles[i].h>candles[i-1].h&&candles[i].h>candles[i-2].h&&candles[i].h>candles[i+1].h&&candles[i].h>candles[i+2].h&&candles[i].h>above)
+      h.push(candles[i].h);
+  }
+  return h.sort((a,b)=>a-b);
+}
+function swingLows(candles,below){
+  const l=[];
+  for(let i=2;i<candles.length-2;i++){
+    if(candles[i].l<candles[i-1].l&&candles[i].l<candles[i-2].l&&candles[i].l<candles[i+1].l&&candles[i].l<candles[i+2].l&&candles[i].l<below)
+      l.push(candles[i].l);
+  }
+  return l.sort((a,b)=>b-a);
+}
+
+function scoreBox(candles,analysis){
+  const cls=candles.map(c=>c.c),n=candles.length-1,cur=cls[n];
+  const rsi=calcRSI(cls),macd=calcMACD(cls),bb=calcBB(cls);
+  const vwap=calcVWAP(candles),vwapCur=vwap[n];
+  const adx=calcADX(candles);
+  const avgV=candles.reduce((s,c)=>s+c.v,0)/candles.length;
+  const volArr=candles.map(c=>c.v);
+  const volStd=Math.sqrt(volArr.reduce((s,v)=>s+(v-avgV)**2,0)/volArr.length)/avgV;
+  const liq=liqZones(candles);
+  const nearLiq=liq.length>0&&liq.some(z=>Math.abs(cur-z.price)/cur*100<3);
+  const nearVWAP=vwapCur!=null&&Math.abs(cur-vwapCur)/vwapCur*100<2;
+  const conds=[
+    {label:'RSI 중립',icon:'📊',pass:rsi!=null&&rsi>=35&&rsi<=65,val:rsi?rsi.toFixed(0):'—'},
+    {label:'VWAP 근접',icon:'⚖️',pass:nearVWAP,val:vwapCur?fp(vwapCur):'—'},
+    {label:'거래량 안정',icon:'📦',pass:volStd<0.8,val:(volStd*100).toFixed(0)+'%'},
+    {label:'MACD 수렴',icon:'〰️',pass:macd.hist!=null&&Math.abs(macd.hist/cur*100)<0.3,val:macd.hist!=null?(macd.hist>0?'▲':'▼'):'—'},
+    {label:'BB 수축',icon:'🎯',pass:bb!=null&&bb.bw<10,val:bb?bb.bw.toFixed(1)+'%':'—'},
+    {label:'터치 4회+',icon:'🔄',pass:analysis&&analysis.touches>=4,val:analysis?analysis.touches+'회':'—'},
+    {label:'추세 약함',icon:'📉',pass:adx!=null&&adx.ADX<25,val:adx?adx.ADX.toFixed(0):'—'},
+    {label:'청산구간',icon:'💥',pass:nearLiq,val:nearLiq?'근접':'없음'},
+  ];
+  const passed=conds.filter(c=>c.pass).length;
+  return{conds,passed,total:8,score:Math.round(passed/8*100),vwap:vwapCur,liq,rsi,macd,bb,adx};
+}
+function scoreIchi(candles,ichi){
+  const cls=candles.map(c=>c.c),n=candles.length-1,cur=cls[n];
+  const rsi=calcRSI(cls),macd=calcMACD(cls);
+  const vwap=calcVWAP(candles),vwapCur=vwap[n];
+  const adx=calcADX(candles);
+  const ma20=sma(cls,20),ma50=sma(cls,50);
+  const gc=ma20[n]!=null&&ma50[n]!=null&&ma20[n]>ma50[n];
+  const liq=liqZones(candles);
+  const conds=[
+    {label:'구름대 위',icon:'☁️',pass:ichi.aboveCloud,val:ichi.aboveCloud?'위':'아래'},
+    {label:'후행스팬↑',icon:'↗️',pass:ichi.chikouAbove,val:ichi.chikouAbove?'위':'아래'},
+    {label:'20MA 상승',icon:'📈',pass:ichi.ma20Rising,val:ichi.ma20Rising?'상승':'하락'},
+    {label:'RSI 강세',icon:'📊',pass:rsi!=null&&rsi>50&&rsi<70,val:rsi?rsi.toFixed(0):'—'},
+    {label:'MACD 강세',icon:'〰️',pass:macd.hist!=null&&macd.hist>0,val:macd.hist?(macd.hist>0?'▲':'▼'):'—'},
+    {label:'골든크로스',icon:'✨',pass:gc,val:gc?'✓':'✗'},
+    {label:'추세 강함',icon:'💪',pass:adx!=null&&adx.ADX>20&&adx.DIp>adx.DIm,val:adx?adx.ADX.toFixed(0):'—'},
+    {label:'VWAP 위',icon:'⚖️',pass:vwapCur!=null&&cur>vwapCur,val:vwapCur?(cur>vwapCur?'위':'아래'):'—'},
+  ];
+  const passed=conds.filter(c=>c.pass).length;
+  return{conds,passed,total:8,score:Math.round(passed/8*100),vwap:vwapCur,liq,rsi,macd,adx};
+}
+
+function analyzeBox(candles,thr){
+  const cls=candles.map(c=>c.c),hs=candles.map(c=>c.h),ls=candles.map(c=>c.l);
+  const bH=Math.max(...hs),bL=Math.min(...ls),rPct=(bH-bL)/bL*100;
+  if(rPct>thr)return null;
+  const cur=cls[cls.length-1],tol=(bH-bL)*0.1;
+  let rT=0,sT=0;
+  candles.forEach(c=>{if(c.h>=bH-tol)rT++;if(c.l<=bL+tol)sT++;});
+  const touches=rT+sT,posP=(cur-bL)/(bH-bL)*100;
+  const swH=[],swL=[];
+  for(let i=2;i<candles.length-2;i++){
+    if(hs[i]>hs[i-1]&&hs[i]>hs[i-2]&&hs[i]>hs[i+1]&&hs[i]>hs[i+2])swH.push(hs[i]);
+    if(ls[i]<ls[i-1]&&ls[i]<ls[i-2]&&ls[i]<ls[i+1]&&ls[i]<ls[i+2])swL.push(ls[i]);
+  }
+  function clust(arr){
+    arr.sort((a,b)=>a-b);const t=(bH-bL)*0.03,o=[],g=[];
+    arr.forEach(v=>{if(!g.length||v-g[g.length-1]<=t)g.push(v);else{o.push(g.reduce((a,b)=>a+b,0)/g.length);g.length=0;g.push(v);}});
+    if(g.length)o.push(g.reduce((a,b)=>a+b,0)/g.length);return o;
+  }
+  const resLvls=clust(swH.filter(h=>h>cur)).slice(-2);
+  const supLvls=clust(swL.filter(l=>l<cur)).slice(0,2);
+  const bb=calcBB(cls),ma20a=sma(cls,20),n=cls.length-1;
+  const rsi=calcRSI(cls);
+  let rel=0;rel+=Math.min(touches*5,30);rel+=Math.max(0,20-rPct);
+  if(rsi)rel+=rsi>=35&&rsi<=65?15:0;if(bb)rel+=bb.bw<5?15:bb.bw<10?8:0;
+  rel=Math.min(Math.round(rel),100);
+  return{boxH:bH,boxL:bL,boxWidth:bH-bL,rangePct:rPct,cur,posP,touches,resLvls,supLvls,
+    breakoutLong:+(bH*1.005).toPrecision(6),breakoutShort:+(bL*0.995).toPrecision(6),rsi,bb,ma20:ma20a[n],rel};
+}
+function analyzeIchi(candles){
+  const n=candles.length-1;if(n<77)return null;
+  const mid=(s,p)=>{const sl=candles.slice(s,s+p);return(Math.max(...sl.map(c=>c.h))+Math.min(...sl.map(c=>c.l)))/2;};
+  const tenkan=mid(n-8,9),kijun=mid(n-25,26);
+  const cA=(mid(n-34,9)+mid(n-51,26))/2,cB=mid(n-77,52);
+  const cur=candles[n].c;
+  const aboveCloud=cur>Math.max(cA,cB),chikouAbove=cur>candles[n-26].c;
+  const cls=candles.map(c=>c.c),ma20a=sma(cls,20);
+  const ma20Rising=ma20a[n]!=null&&ma20a[n-5]!=null&&ma20a[n]>ma20a[n-5];
+  return{tenkan,kijun,cloudTop:Math.max(cA,cB),cloudBot:Math.min(cA,cB),
+    aboveCloud,chikouAbove,ma20Rising,condCount:[aboveCloud,chikouAbove,ma20Rising].filter(Boolean).length,cur,ma20:ma20a[n]};
+}
+
+// TP/SL 전략 계산
+function boxTPSL(a){
+  const {boxH,boxL,boxWidth,breakoutLong,breakoutShort}=a;
+  const p=(tp,e)=>((Math.abs(tp-e)/e)*100).toFixed(2);
+  const rr=(tp,sl,e)=>{const td=Math.abs(tp-e),sd=Math.abs(sl-e);return sd>0?(td/sd).toFixed(1):'∞';};
+  return [
+    {
+      label:'돌파 롱',dir:'long',icon:'📈',
+      entry:breakoutLong,
+      tp:+(breakoutLong+boxWidth).toPrecision(6),
+      sl:+(boxH*0.998).toPrecision(6),
+      tpNote:'박스 폭(Measured Move) 만큼 상승',
+      slNote:'박스 상단 안으로 재진입 시 (돌파 실패)',
+    },
+    {
+      label:'돌파 숏',dir:'short',icon:'📉',
+      entry:breakoutShort,
+      tp:+(breakoutShort-boxWidth).toPrecision(6),
+      sl:+(boxL*1.002).toPrecision(6),
+      tpNote:'박스 폭 만큼 하락 목표',
+      slNote:'박스 하단 위로 재진입 시 (이탈 실패)',
+    },
+    {
+      label:'내부 롱',dir:'long',icon:'🔼',
+      entry:+(boxL*1.003).toPrecision(6),
+      tp:+(boxH*0.997).toPrecision(6),
+      sl:+(boxL*0.995).toPrecision(6),
+      tpNote:'박스 상단(저항) 도달 시 익절',
+      slNote:'지지선 완전 이탈 시',
+    },
+    {
+      label:'내부 숏',dir:'short',icon:'🔽',
+      entry:+(boxH*0.997).toPrecision(6),
+      tp:+(boxL*1.003).toPrecision(6),
+      sl:+(boxH*1.005).toPrecision(6),
+      tpNote:'박스 하단(지지) 도달 시 익절',
+      slNote:'저항선 완전 돌파 시',
+    },
+  ].map(r=>({...r,tpPct:p(r.tp,r.entry),slPct:p(r.sl,r.entry),rrRatio:rr(r.tp,r.sl,r.entry)}));
+}
+function ichiTPSL(ic,candles){
+  const cur=ic.cur;
+  const swH=swingHighs(candles,cur);
+  const swL=swingLows(candles,cur);
+  const tpLong=swH[0]||+(cur*1.06).toPrecision(6);
+  const tpShort=swL[0]||+(cur*0.94).toPrecision(6);
+  const slLong=+(ic.kijun*0.997).toPrecision(6);
+  const slShort=+(ic.kijun*1.003).toPrecision(6);
+  const entryLong=+(ic.tenkan*1.002).toPrecision(6);
+  const entryShort=+(ic.tenkan*0.998).toPrecision(6);
+  const p=(tp,e)=>((Math.abs(tp-e)/e)*100).toFixed(2);
+  const rr=(tp,sl,e)=>{const td=Math.abs(tp-e),sd=Math.abs(sl-e);return sd>0?(td/sd).toFixed(1):'∞';};
+  return [
+    {
+      label:'롱 진입',dir:'long',icon:'📈',
+      entry:entryLong,tp:tpLong,sl:slLong,
+      tpNote:swH[0]?'가장 가까운 전고점 저항':'추정 저항',
+      slNote:'기준선(Kijun) 이탈 시 — 일목 전략 무효',
+      tpPct:p(tpLong,entryLong),slPct:p(slLong,entryLong),rrRatio:rr(tpLong,slLong,entryLong)
+    },
+    {
+      label:'숏 진입',dir:'short',icon:'📉',
+      entry:entryShort,tp:tpShort,sl:slShort,
+      tpNote:swL[0]?'가장 가까운 전저점 지지':'추정 지지',
+      slNote:'기준선(Kijun) 위로 복귀 시 — 전략 무효',
+      tpPct:p(tpShort,entryShort),slPct:p(slShort,entryShort),rrRatio:rr(tpShort,slShort,entryShort)
+    },
+  ];
+}
+
+function tpslHTML(rows,type){
+  const hdr=type==='box'
+    ?'📦 박스권 매매 전략 (4가지)'
+    :'☁️ 일목균형표 매매 전략';
+  const rowsHTML=rows.map(r=>{
+    const isL=r.dir==='long';
+    const tpSign=isL?'+':'-';
+    const slSign=isL?'-':'+';
+    return `<div class="tpsl-row">
+      <div>
+        <div class="tpsl-type" style="color:${isL?'var(--g)':'var(--r)'}">${r.icon} ${r.label}</div>
+        <div class="tpsl-note">${r.tpNote}</div>
+      </div>
+      <div class="tpsl-val" style="color:var(--bl)">${fp(r.entry)}</div>
+      <div>
+        <div class="tpsl-val" style="color:var(--g)">${fp(r.tp)}</div>
+        <div class="tpsl-sub" style="color:var(--g)">${tpSign}${r.tpPct}% · R:R ${r.rrRatio}</div>
+      </div>
+      <div>
+        <div class="tpsl-val" style="color:var(--r)">${fp(r.sl)}</div>
+        <div class="tpsl-sub" style="color:var(--r)">${slSign}${r.slPct}%</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div style="font-size:11px;font-weight:700;color:var(--t);margin-bottom:8px">${hdr}</div>
+  <div class="tpsl-wrap">
+    <div class="tpsl-head">
+      <span>전략</span><span style="color:var(--bl)">진입가</span><span style="color:var(--g)">익절</span><span style="color:var(--r)">손절</span>
+    </div>
+    ${rowsHTML}
+    <div class="tpsl-footer">⚠️ ${type==='box'?'돌파/이탈 실패(박스 복귀) = 전략 무효 즉시 손절':'기준선(Kijun) 이탈 = 일목 구조 붕괴, 즉시 손절'}</div>
+  </div>`;
+}
+
+function fp(p){
+  if(p==null)return'—';const n=+p;
+  if(n>=10000)return n.toLocaleString('ko');
+  if(n>=100)return n.toFixed(2);
+  if(n>=1)return n.toFixed(4);
+  if(n>=0.01)return n.toFixed(5);
+  return n.toFixed(8);
+}
+function fv(v){return v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':(v/1e3).toFixed(0)+'K';}
+function rc(r){return r>=70?'#00d48a':r>=45?'#f5a623':'#e8455a';}
+function tl(p,lo,hi){const b=hi-lo;return b>0?Math.max(1,Math.min(99,(p-lo)/b*100)):50;}
+function setP(pct,txt){
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progTxt').textContent=txt;
+  document.getElementById('progPct').textContent=pct+'%';
+}
+function condSB(p,t,col){
+  return '<div class="cscore"><div class="cscore-num" style="color:'+col+'">'+p+'/'+t+'</div><div class="cscore-bar"><div class="cscore-fill" style="width:'+(p/t*100)+'%;background:'+col+'"></div></div><div style="font-size:9px;color:var(--m)">조건 충족</div></div>';
+}
+function condG(conds){
+  return '<div class="cond-grid">'+conds.map(c=>'<div class="cond-box '+(c.pass?'pass':'fail')+'"><div class="cond-icon">'+c.icon+'</div><div class="cond-lbl">'+c.label+'</div></div>').join('')+'</div>';
+}
+
+async function openChart(sym,iv,type,rd){
+  document.getElementById('chartCoin').innerHTML=sym.replace('USDT','')+'<em>/USDT</em>';
+  document.getElementById('chartIv').textContent=ivLabel(iv);
+  document.getElementById('chartPrice').textContent='로딩...';
+  document.getElementById('chartConds').innerHTML='<div style="font-size:11px;color:var(--m);padding:8px;grid-column:span 4">로딩 중...</div>';
+  document.getElementById('chartLevels').innerHTML='';
+  document.getElementById('chartLegend').innerHTML='';
+  document.getElementById('tpslContent').innerHTML='<div style="font-size:11px;color:var(--m);padding:8px">로딩 중...</div>';
+  document.getElementById('scannerPage').classList.remove('active');
+  document.getElementById('chartPage').classList.add('active');
+  if(chartInst){try{chartInst.remove();}catch(_){}chartInst=null;}
+  try{
+    const candles=await getKlines(sym,iv,120);
+    const cur=candles[candles.length-1].c;
+    document.getElementById('chartPrice').textContent=fp(cur);
+    const cont=document.getElementById('tvChart');
+    const chart=LightweightCharts.createChart(cont,{
+      layout:{background:{color:'#07090e'},textColor:'#6b7898'},
+      grid:{vertLines:{color:'#1a2035'},horzLines:{color:'#1a2035'}},
+      crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+      rightPriceScale:{borderColor:'#1a2035'},
+      timeScale:{borderColor:'#1a2035',timeVisible:true},
+      width:cont.clientWidth,height:cont.clientHeight||250,
+    });
+    chartInst=chart;
+    const cS=chart.addCandlestickSeries({upColor:'#00d48a',downColor:'#e8455a',borderUpColor:'#00d48a',borderDownColor:'#e8455a',wickUpColor:'#00d48a',wickDownColor:'#e8455a'});
+    cS.setData(candles.map(c=>({time:c.time,open:c.o,high:c.h,low:c.l,close:c.c})));
+    const LS=LightweightCharts.LineStyle;
+    const legend=[];
+    const vwapArr=calcVWAP(candles);
+    const vData=candles.map((c,i)=>vwapArr[i]!=null?{time:c.time,value:vwapArr[i]}:null).filter(Boolean);
+    if(vData.length){const vs=chart.addLineSeries({color:'#a78bfa',lineWidth:1,lineStyle:2,title:'VWAP'});vs.setData(vData);legend.push({c:'#a78bfa',l:'VWAP'});}
+    const cls=candles.map(c=>c.c),ma20a=sma(cls,20);
+    const mData=candles.map((c,i)=>ma20a[i]!=null?{time:c.time,value:ma20a[i]}:null).filter(Boolean);
+    if(mData.length){const ms=chart.addLineSeries({color:'#f5a623',lineWidth:1,title:'20MA'});ms.setData(mData);legend.push({c:'#f5a623',l:'20MA'});}
+    const levels=[];
+    let tpslRows=null;
+    if(type==='box'&&rd.a){
+      const a=rd.a;
+      cS.createPriceLine({price:a.boxH,color:'#e8455a',lineWidth:2,lineStyle:LS.Solid,axisLabelVisible:true,title:'박스저항 '+fp(a.boxH)});
+      cS.createPriceLine({price:a.boxL,color:'#00d48a',lineWidth:2,lineStyle:LS.Solid,axisLabelVisible:true,title:'박스지지 '+fp(a.boxL)});
+      cS.createPriceLine({price:a.breakoutLong,color:'rgba(232,69,90,.6)',lineWidth:1,lineStyle:LS.Dashed,axisLabelVisible:true,title:'롱진입 '+fp(a.breakoutLong)});
+      cS.createPriceLine({price:a.breakoutShort,color:'rgba(0,212,138,.6)',lineWidth:1,lineStyle:LS.Dashed,axisLabelVisible:true,title:'숏진입 '+fp(a.breakoutShort)});
+      const tpBL=+(a.breakoutLong+a.boxWidth).toPrecision(6);
+      const tpBS=+(a.breakoutShort-a.boxWidth).toPrecision(6);
+      cS.createPriceLine({price:tpBL,color:'rgba(0,212,138,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:'TP롱 '+fp(tpBL)});
+      cS.createPriceLine({price:tpBS,color:'rgba(0,212,138,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:'TP숏 '+fp(tpBS)});
+      a.resLvls.forEach(lv=>{cS.createPriceLine({price:lv,color:'rgba(232,69,90,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:fp(lv)});levels.push({price:lv,type:'저항',col:'#e8455a'});});
+      a.supLvls.forEach(lv=>{cS.createPriceLine({price:lv,color:'rgba(0,212,138,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:fp(lv)});levels.push({price:lv,type:'지지',col:'#00d48a'});});
+      legend.push({c:'#e8455a',l:'박스저항'},{c:'#00d48a',l:'박스지지'});
+      tpslRows=boxTPSL(a);
+    } else if(type==='ichi'&&rd.ic){
+      const ic=rd.ic;
+      cS.createPriceLine({price:ic.tenkan,color:'#e8455a',lineWidth:1,lineStyle:LS.Solid,axisLabelVisible:true,title:'전환 '+fp(ic.tenkan)});
+      cS.createPriceLine({price:ic.kijun,color:'#f5a623',lineWidth:2,lineStyle:LS.Solid,axisLabelVisible:true,title:'기준(SL) '+fp(ic.kijun)});
+      cS.createPriceLine({price:ic.cloudTop,color:'#4fa3f7',lineWidth:1,lineStyle:LS.Dashed,axisLabelVisible:true,title:'구름상단 '+fp(ic.cloudTop)});
+      cS.createPriceLine({price:ic.cloudBot,color:'rgba(79,163,247,.35)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:'구름하단 '+fp(ic.cloudBot)});
+      const swH=swingHighs(candles,ic.cur);
+      const swL=swingLows(candles,ic.cur);
+      if(swH[0])cS.createPriceLine({price:swH[0],color:'rgba(0,212,138,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:'TP롱 '+fp(swH[0])});
+      if(swL[0])cS.createPriceLine({price:swL[0],color:'rgba(0,212,138,.4)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:true,title:'TP숏 '+fp(swL[0])});
+      legend.push({c:'#e8455a',l:'전환선'},{c:'#f5a623',l:'기준선(SL)'},{c:'#4fa3f7',l:'구름대'});
+      levels.push({price:ic.tenkan,type:'전환선',col:'#e8455a'},{price:ic.kijun,type:'기준선(손절기준)',col:'#f5a623'},{price:ic.cloudTop,type:'구름상단',col:'#4fa3f7'});
+      tpslRows=ichiTPSL(ic,candles);
+    }
+    if(rd.sc&&rd.sc.liq){
+      rd.sc.liq.forEach(z=>{
+        cS.createPriceLine({price:z.price,color:z.type==='liq_long'?'rgba(232,69,90,.25)':'rgba(245,166,35,.25)',lineWidth:1,lineStyle:LS.Dotted,axisLabelVisible:false,title:''});
+        levels.push({price:z.price,type:z.type==='liq_long'?'롱청산':'숏청산',col:z.type==='liq_long'?'#e8455a':'#f5a623'});
+      });
+    }
+    document.getElementById('chartLegend').innerHTML=legend.map(l=>'<div class="leg-item"><div class="leg-dot" style="background:'+l.c+'"></div>'+l.l+'</div>').join('');
+    if(rd.sc){
+      document.getElementById('chartConds').innerHTML=rd.sc.conds.map(c=>'<div class="cc-box '+(c.pass?'pass':'fail')+'"><div class="cc-icon">'+c.icon+'</div><div class="cc-lbl">'+c.label+'</div><div class="cc-val" style="color:'+(c.pass?'#00d48a':'#e8455a')+'">'+c.val+'</div></div>').join('');
+    }
+    document.getElementById('chartLevels').innerHTML=levels.map(l=>'<div class="lv-item"><span style="color:'+l.col+'">'+l.type+'</span> <b>'+fp(l.price)+'</b></div>').join('');
+    if(tpslRows) document.getElementById('tpslContent').innerHTML=tpslHTML(tpslRows,type);
+    chart.timeScale().fitContent();
+    window.addEventListener('resize',()=>{if(chartInst)chartInst.resize(cont.clientWidth,cont.clientHeight||250);},{once:true});
+  }catch(e){
+    document.getElementById('chartConds').innerHTML='<div class="err" style="grid-column:span 4">\u274C '+e.message+'</div>';
+    document.getElementById('tpslContent').innerHTML='<div class="err">차트 로드 실패</div>';
+  }
+}
+
+function boxCardHTML(r){
+  const a=r.a,sc=r.sc,col=rc(sc.score);
+  const posP=Math.max(3,Math.min(97,a.posP));
+  const rnC=a.rangePct<5?'#00d48a':a.rangePct<10?'#f5a623':'#e8455a';
+  const rsiC=a.rsi?(a.rsi>70?'#e8455a':a.rsi<30?'#4fa3f7':'#00d48a'):'#6b7898';
+  const res=a.resLvls.slice(0,2),sup=a.supLvls.slice(0,2);
+  const tags=[];
+  if(sc.passed>=6)tags.push('<span class="tag" style="background:rgba(0,212,138,.12);color:#00d48a">\uD83D\uDD25 고정합성</span>');
+  if(a.rsi&&a.rsi<35)tags.push('<span class="tag" style="background:rgba(79,163,247,.12);color:#4fa3f7">과매도</span>');
+  if(a.bb&&a.bb.bw<5)tags.push('<span class="tag" style="background:rgba(167,139,250,.12);color:#a78bfa">BB수축</span>');
+  if(a.posP<25)tags.push('<span class="tag" style="background:rgba(0,212,138,.12);color:#00d48a">하단</span>');
+  if(a.posP>75)tags.push('<span class="tag" style="background:rgba(232,69,90,.12);color:#e8455a">상단</span>');
+  const safeData=JSON.stringify({a:r.a,sc:{conds:r.sc.conds,vwap:r.sc.vwap,liq:r.sc.liq}}).replace(/'/g,'&apos;');
+  return '<div class="card" onclick=\'openChart("'+r.symbol+'","'+r.interval+'","box",'+safeData+')\'>'
+    +'<div class="card-accent" style="background:'+col+'"></div>'
+    +'<div class="card-top"><div>'
+    +'<div class="coin-name">'+r.symbol.replace('USDT','')+'<em> /USDT</em></div>'
+    +'<div class="coin-sub">터치 '+a.touches+'회 · '+fv(r.vol)+' · '+(a.posP<30?'\uD83D\uDFE2 하단':a.posP>70?'\uD83D\uDD34 상단':'\u26AA 중단')+'</div>'
+    +'</div><div class="score-wrap"><div class="score-num" style="color:'+col+'">'+sc.passed+'/'+sc.total+'</div><div class="score-lbl">조건충족</div></div></div>'
+    +condSB(sc.passed,sc.total,col)
+    +'<div class="pbar"><div class="pbar-box"></div>'
+    +res.map(lv=>'<div class="pbar-r" style="left:'+tl(lv,a.boxL,a.boxH)+'%"></div>').join('')
+    +sup.map(lv=>'<div class="pbar-s" style="left:'+tl(lv,a.boxL,a.boxH)+'%"></div>').join('')
+    +'<div class="pbar-cur" style="left:'+posP+'%"></div></div>'
+    +'<div class="plabels"><span>저 '+fp(a.boxL)+'</span><span class="cur">\u25B2 '+fp(a.cur)+'</span><span>고 '+fp(a.boxH)+'</span></div>'
+    +'<div class="lev-sec"><div class="lev-title">\uD83D\uDCCC 돌파/이탈</div><div class="chips">'
+    +'<div class="chip"><div class="dot" style="background:#e8455a"></div><span style="color:#e8455a">'+fp(a.breakoutLong)+' 롱</span></div>'
+    +'<div class="chip"><div class="dot" style="background:#00d48a"></div><span style="color:#00d48a">'+fp(a.breakoutShort)+' 숏</span></div>'
+    +(sc.vwap?'<div class="chip"><div class="dot" style="background:#a78bfa"></div><span style="color:#a78bfa">VWAP '+fp(sc.vwap)+'</span></div>':'')
+    +'</div></div>'
+    +'<div class="mgrid">'
+    +'<div class="mbox"><div class="mval" style="color:'+rnC+'">'+a.rangePct.toFixed(1)+'%</div><div class="mlbl">박스폭</div></div>'
+    +'<div class="mbox"><div class="mval" style="color:'+rsiC+'">'+(a.rsi?a.rsi.toFixed(0):'—')+'</div><div class="mlbl">RSI</div></div>'
+    +'<div class="mbox"><div class="mval" style="color:'+(a.bb&&a.bb.bw<5?'#a78bfa':a.bb&&a.bb.bw<10?'#4fa3f7':'#6b7898')+'">'+(a.bb?(a.bb.bw<5?'수축':a.bb.bw<10?'보통':'팽창'):'—')+'</div><div class="mlbl">BB</div></div>'
+    +'<div class="mbox"><div class="mval" style="color:#6b7898">'+(sc.adx?sc.adx.ADX.toFixed(0):'—')+'</div><div class="mlbl">ADX</div></div>'
+    +'</div>'
+    +'<div class="tags">'+tags.join('')+'</div>'
+    +condG(sc.conds)
+    +'<div style="font-size:9px;color:var(--m);text-align:right;margin-top:5px">탭 → 차트 · 전략 →</div>'
+    +'</div>';
+}
+
+function ichiCardHTML(r){
+  const ic=r.ic,sc=r.sc,col=rc(sc.score);
+  const tags=[];
+  if(sc.passed>=6)tags.push('<span class="tag" style="background:rgba(0,212,138,.12);color:#00d48a">\uD83D\uDD25 고정합성</span>');
+  if(ic.condCount===3)tags.push('<span class="tag" style="background:rgba(0,212,138,.12);color:#00d48a">\u2705 일목 3조건</span>');
+  const safeData=JSON.stringify({ic:r.ic,sc:{conds:r.sc.conds,vwap:r.sc.vwap,liq:r.sc.liq}}).replace(/'/g,'&apos;');
+  return '<div class="card" onclick=\'openChart("'+r.symbol+'","'+r.interval+'","ichi",'+safeData+')\'>'
+    +'<div class="card-accent" style="background:'+col+'"></div>'
+    +'<div class="card-top"><div>'
+    +'<div class="coin-name">'+r.symbol.replace('USDT','')+'<em> /USDT</em></div>'
+    +'<div class="coin-sub">'+fv(r.vol)+' · 현재가 '+fp(ic.cur)+'</div>'
+    +'</div><div class="score-wrap"><div class="score-num" style="color:'+col+'">'+sc.passed+'/'+sc.total+'</div><div class="score-lbl">조건충족</div></div></div>'
+    +condSB(sc.passed,sc.total,col)
+    +'<div class="igrid">'
+    +[['20MA',ic.ma20Rising],['구름대',ic.aboveCloud],['후행스팬',ic.chikouAbove]].map(([l,v])=>'<div class="ibox"><div class="ival" style="color:'+(v?'#00d48a':'#e8455a')+'">'+(v?'✓':'✗')+'</div><div class="ilbl">'+l+'</div></div>').join('')
+    +'</div>'
+    +'<div class="lev-sec"><div class="lev-title">일목 레벨</div><div class="chips">'
+    +'<div class="chip"><div class="dot" style="background:#e8455a"></div><span style="color:#e8455a">전환 '+fp(ic.tenkan)+'</span></div>'
+    +'<div class="chip"><div class="dot" style="background:#f5a623"></div><span style="color:#f5a623">기준(SL) '+fp(ic.kijun)+'</span></div>'
+    +'<div class="chip"><div class="dot" style="background:#4fa3f7"></div><span style="color:#4fa3f7">구름상단 '+fp(ic.cloudTop)+'</span></div>'
+    +(sc.vwap?'<div class="chip"><div class="dot" style="background:#a78bfa"></div><span style="color:#a78bfa">VWAP '+fp(sc.vwap)+'</span></div>':'')
+    +'</div></div>'
+    +'<div class="tags">'+tags.join('')+'</div>'
+    +condG(sc.conds)
+    +'<div style="font-size:9px;color:var(--m);text-align:right;margin-top:5px">탭 → 차트 · 전략 →</div>'
+    +'</div>';
+}
+
+function doSort(data,key){
+  return [...data].sort((a,b)=>{
+    if(key==='cond')return(b.sc&&b.sc.passed||0)-(a.sc&&a.sc.passed||0);
+    if(key==='range')return(a.a&&a.a.rangePct||0)-(b.a&&b.a.rangePct||0);
+    return 0;
+  });
+}
+function renderResults(){
+  document.getElementById('resultCount').textContent=allResults.length;
+  document.getElementById('results').innerHTML=allResults.length
+    ?allResults.map(r=>mode===0?boxCardHTML(r):ichiCardHTML(r)).join('')
+    :'<div class="empty"><div class="ico">\uD83D\uDD0D</div>조건 4개+ 충족 종목 없음<br><span style="font-size:11px">거래량 기준을 낮춰보세요</span></div>';
+}
+function setSortBtns(){
+  const sb=document.getElementById('sortBtns');currentSort='cond';
+  sb.innerHTML=mode===0
+    ?'<button class="srtbtn on" data-k="cond">조건순</button><button class="srtbtn" data-k="range">폭좁은순</button>'
+    :'<button class="srtbtn on" data-k="cond">조건순</button>';
+  sb.querySelectorAll('.srtbtn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      currentSort=b.dataset.k;sb.querySelectorAll('.srtbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+      allResults=doSort(allResults,currentSort);renderResults();
+    });
+  });
+}
+async function startScan(){
+  stopped=false;
+  document.getElementById('scanBtn').disabled=true;document.getElementById('stopBtn').style.display='block';
+  document.getElementById('progWrap').style.display='block';document.getElementById('statsRow').style.display='none';
+  document.getElementById('sortBar').style.display='none';document.getElementById('tapHint').style.display='none';
+  document.getElementById('results').innerHTML='';allResults=[];
+  const t0=Date.now();
+  try{
+    const isBox=mode===0;
+    const interval=isBox?document.getElementById('interval').value:document.getElementById('iInterval').value;
+    const minVol=parseFloat(isBox?document.getElementById('minVol').value:document.getElementById('iMinVol').value);
+    const boxW=isBox?parseFloat(document.getElementById('boxWidth').value):null;
+    const limit=isBox?60:120;
+    setP(5,'코인 목록 불러오는 중...');
+    const tickers=await getTickers(minVol);
+    const total=tickers.length;setP(10,total+'개 코인 분석 시작...');
+    const BATCH=6;let done=0;
+    for(let i=0;i<total&&!stopped;i+=BATCH){
+      const batch=tickers.slice(i,i+BATCH);
+      await Promise.allSettled(batch.map(async t=>{
+        if(stopped)return;
+        try{
+          const candles=await getKlines(t.symbol,interval,limit);
+          if(isBox){
+            const a=analyzeBox(candles,boxW);
+            if(a){const sc=scoreBox(candles,a);if(sc.passed>=4)allResults.push({symbol:t.symbol,vol:t.vol,interval,a,sc});}
+          }else{
+            const ic=analyzeIchi(candles);
+            if(ic&&ic.condCount>=2){const sc=scoreIchi(candles,ic);if(sc.passed>=4)allResults.push({symbol:t.symbol,vol:t.vol,interval,ic,sc});}
+          }
+        }catch(_){}
+        done++;
+      }));
+      const pct=Math.min(Math.round(done/total*90)+8,98);
+      setP(pct,done+'/'+total+' 분석 중... 발견: '+allResults.length+'개');
+      if(allResults.length>0){
+        document.getElementById('results').innerHTML=doSort([...allResults],'cond').map(r=>mode===0?boxCardHTML(r):ichiCardHTML(r)).join('');
+        document.getElementById('resultCount').textContent=allResults.length;
+      }
+    }
+    if(!stopped){
+      const elapsed=((Date.now()-t0)/1000).toFixed(1);
+      allResults=doSort(allResults,'cond');renderResults();setSortBtns();
+      document.getElementById('stScanned').textContent=done;
+      document.getElementById('stFound').textContent=allResults.length;
+      document.getElementById('stTime').textContent=elapsed+'s';
+      document.getElementById('statsRow').style.display='flex';
+      document.getElementById('sortBar').style.display='flex';
+      if(allResults.length>0)document.getElementById('tapHint').style.display='block';
+      setP(100,'\u2705 완료! '+allResults.length+'개 (조건 4개+ 충족)');
+    }
+  }catch(e){
+    document.getElementById('results').innerHTML='<div class="err">\u274C '+e.message+'<br><span style="font-size:10px;opacity:.7">크롬 브라우저에서 열어주세요</span></div>';
+    setP(0,'오류');
+  }
+  document.getElementById('scanBtn').disabled=false;document.getElementById('stopBtn').style.display='none';
+}
+function switchTab(t){
+  mode=t;[0,1].forEach(i=>document.getElementById('tab'+i).classList.toggle('on',i===t));
+  document.getElementById('boxCtrl').style.display=t===0?'block':'none';
+  document.getElementById('ichiCtrl').style.display=t===1?'block':'none';
+  document.getElementById('results').innerHTML='<div class="empty"><div class="ico">\uD83D\uDCCA</div>스캔 시작을 눌러주세요</div>';
+  document.getElementById('statsRow').style.display='none';document.getElementById('sortBar').style.display='none';
+  document.getElementById('tapHint').style.display='none';allResults=[];
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('tab0').addEventListener('click',()=>switchTab(0));
+  document.getElementById('tab1').addEventListener('click',()=>switchTab(1));
+  document.getElementById('scanBtn').addEventListener('click',startScan);
+  document.getElementById('stopBtn').addEventListener('click',()=>{stopped=true;document.getElementById('stopBtn').style.display='none';document.getElementById('scanBtn').disabled=false;setP(0,'중단됨');});
+  document.getElementById('backBtn').addEventListener('click',()=>{document.getElementById('chartPage').classList.remove('active');document.getElementById('scannerPage').classList.add('active');});
+});
+</script>
+</body>
+</html>
